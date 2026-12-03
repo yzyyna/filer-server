@@ -160,23 +160,24 @@
 
 <!-- ================= ⓪ 需求描述 ================= -->
 <section class="proto" id="req">
-<div class="proto-label">⓪ 需求描述（VODA_POWER_REPORT.md v1.3 摘要 · 口径 8.1~8.7 已确认）</div>
+<div class="proto-label">⓪ 需求描述（VODA_POWER_REPORT.md v1.5 摘要 · 口径 8.1~8.9 全部已确认 · v1.5 页面移除核对行）</div>
 <div class="doc">
   <h1>沃达燃气发电服务报表 — 需求描述</h1>
-  <div class="ver">v1.3 · 2026-11-16 · 涉及：后端（/admin-api）+ PC 端 iot-web + App 内嵌 H5 · dev_main 开发，菜单权限控制显隐</div>
+  <div class="ver">v1.5 · 2026-11-26 · 涉及：后端（/admin-api）+ PC 端 iot-web + App 内嵌 H5 · dev_main 开发，菜单权限控制显隐</div>
 
   <h2>1. 业务背景</h2>
   <ul>
     <li>沃达在油田井队现场部署燃气发电撬为钻井作业供电，现场人员每日按<b>可配置班次</b>（默认 8:00 / 14:00 / 20:00 三班）人工抄表录入读数，系统按 Excel 同口径自动计算用气量、用电量、累计值与<b>发电率</b>（kW·h/m³N）。</li>
-    <li><b>电站即井队</b>（如 50525电站 ↔ 井队号 50525，命名【井队号+电站】）；井别/井类型/设计井深/井位号由<b>电站信息维护</b>，报表头自动带出。</li>
+    <li><b>电站即井队</b>（如 50525电站 ↔ 井队号 50525，命名【井队号+电站】）；井别/井类型/设计井深/井位号在平台「电站信息」基础信息维护（既有入口），报表头自动带出。</li>
   </ul>
 
   <h2>2. 功能需求</h2>
   <table>
     <tr><th>模块</th><th>内容</th></tr>
-    <tr><td class="k">电站（井队）配置<br><span class="tag-blue" style="font-weight:500;font-size:10.5px;">仅管理员 · 本人不改专人改</span></td><td>井队号/电站名、<b>井别 / 井类型 / 设计井深 / 井位号</b>、报表起始月、<b>发电撬清单（按电站动态初始化，非固定 2 台，每撬 1 块电表）</b>、<b>撬电表初始值（开始时电表读数，可编辑）</b>；井队电表变比 3960；<b>井队电表初始值在电站配置，井队气表/沃达气表（共 2 块气表）初始值在「气表菜单」填写</b>、<b>班次时间</b>（可配置，默认 8:00 / 14:00 / 20:00））</td></tr>
-    <tr><td class="k">App 端抄表录入<br><span class="tag-blue" style="font-weight:500;font-size:10.5px;">fortrust-app-h5 · 菜单控制入口</span></td><td>工作台新增<b>「抄表」</b>入口，进入选择电站（<b>仅当前用户绑定的电站</b>），首页为<b>当天待填</b>（按配置班次），历史按钮可按<b>日/月</b>查看；录入：工况（<b>字典</b>）、井深、各表读数（按电站动态渲染），值班人自动取当前登录人、<b>在发机组多选 → 备注自动拼接</b>后台查询机组运行记录<b>返回所有机组并带已发电标志</b>；24031-1发电机组 → 24031-1，多台以「、」连接）；漏报班次留空，差值取上一条有效记录</td></tr>
-    <tr><td class="k">PC 端报表<br><span class="tag-blue" style="font-weight:500;font-size:10.5px;">iot-web · 报表查询/电站下 · 管理员菜单</span></td><td>月度切换、双行表头明细（动态撬列）、<b>合计</b>（当月 SUM）与<b>累计总合计</b>（起始月至当前月各月合计相加）、有权限者修改记录（连锁重算）、<b>自定义表头</b>（弹窗改表头文本：原名称→自定义名称）、一键<b>导出 Excel</b>（还原需求模板版式）；底部另设<b>核对行</b>（期末读数−期初读数、井队电量×变比，与合计行交叉校验）</td></tr>
+    <tr><td class="k">电站（井队）配置<br><span class="tag-blue" style="font-weight:500;font-size:10.5px;">仅管理员 · 本人不改专人改</span></td><td>井队号/电站名、报表起始月、<b>班次时间</b>（可配置，默认 8:00 / 14:00 / 20:00）、<b>发电撬清单（按电站动态初始化，非固定 2 台，每撬 1 块电表）</b>；<b>报表基础信息＝井队电表变比（3960，唯一计量参数）</b>；各表初始读数在平台<b>「电表 / 气表」菜单</b>维护（菜单<b>新增类型：发电方＝撬装挂云猫编号表；用电方＝井队总气表/总电表</b>；撬电表「开始时电表读数」可编辑）；井别/井类型/设计井深/井位号在平台「电站信息」基础信息维护，报表头自动带出</td></tr>
+    <tr><td class="k">既有气表/电表<br>逻辑改造<br><span class="tag-blue" style="font-weight:500;font-size:10.5px;">平台侧前提</span></td><td>现状三条链路互不相通：① 气表管理页为<b>空壳</b>（后端 /power/gas-meters/* 已备好未接线，另有 station-gas-meter 死代码）；② 用气统计为电表/电站字段换皮（单位 kWh 系复刻残留）；③ 真实用气量来自机组测点 a_983 快照。改造：电表/气表菜单<b>新增类型（发电方/用电方）</b>与初始读数维护；气表管理页接通真实接口、清理死代码；撬电表<b>按抄表周期自动留存</b>（电表电量参考数据源）；用气统计单位修正 kWh→Nm³；<b>报表用气量以人工抄表为准</b>，不与 a_983 快照混用</td></tr>
+    <tr><td class="k">App 端抄表录入<br><span class="tag-blue" style="font-weight:500;font-size:10.5px;">fortrust-app-h5 · 菜单控制入口</span></td><td>工作台新增<b>「抄表」</b>入口，进入选择电站（<b>仅当前用户绑定的电站</b>），首页为<b>当天待填</b>（按配置班次），历史按钮可按<b>日/月</b>查看；录入：工况（<b>字典</b>）、井深、各表读数（按电站动态渲染），值班人自动取当前登录人；撬电表框下显示<b>「电表电量(参考)」</b>＝按抄表周期自动留存的对应时间点读数（几点抄显示几点，参考「发电量结余」机制）；<b>在发机组多选 → 备注自动拼接</b>（后台查询机组运行记录，<b>返回所有机组并带已发电标志</b>；240031-1发电机组 → 240031-1，多台以「、」连接）；漏报班次留空，差值取上一条有效记录</td></tr>
+    <tr><td class="k">PC 端报表<br><span class="tag-blue" style="font-weight:500;font-size:10.5px;">iot-web · 报表查询/电站下 · 管理员菜单</span></td><td>月度切换、双行表头明细（动态撬列）、<b>合计</b>（当月 SUM）与<b>累计总合计</b>（起始月至当前月各月合计相加）、有权限者修改记录（连锁重算）、<b>自定义表头</b>（弹窗改表头文本：原名称→自定义名称）、一键<b>导出 Excel</b>（还原需求模板版式）；列表新增「<b>抄表时间</b>」列（工人实际提交时刻）</td></tr>
     <tr><td class="k">菜单关联关系</td><td>PC：复用平台现有「电站（井队）」菜单节点，其下挂「燃气发电服务报表」（查看/导出/修改）与「电站配置」（管理员）两个页面；<b>报表查询模块下新增「发电服务报表」（管理员菜单）</b>；App：<b>工作台新增「抄表」</b>入口。均由菜单权限控制显隐（原型中侧边栏仅为占位示意）</td></tr>
     <tr><td class="k">修改留痕</td><td>后台记录每次修改的<b>修改人与修改时间</b>，可追溯（导出不含）</td></tr>
   </table>
@@ -201,23 +202,24 @@
   <h2>5. 工时评估（合计 7 天）</h2>
   <table>
     <tr><th>阶段</th><th>内容</th><th>工时</th></tr>
-    <tr><td class="k">设计评审</td><td>需求定稿（待确认口径关闭）、数据模型与 API 契约、UI/交互方案评审</td><td><b>1 天</b></td></tr>
-    <tr><td class="k">开发（后端+前端+App）</td><td>后端：电站（含班次时间配置）/电表/机组/记录数据模型、配置与抄表 API、公式链计算+连锁重算、报表 API、Excel 导出、菜单权限/字典；PC：电站配置页、报表页（动态双行表头/合计/累计总合计）、修改弹窗、导出接入；App：抄表列表、录入表单（动态读数+机组多选）；i18n 中英配平</td><td><b>4 天</b></td></tr>
+    <tr><td class="k">设计评审</td><td>需求定稿（口径 8.1~8.9 全部已确认）、数据模型与 API 契约、UI/交互方案评审</td><td><b>1 天</b></td></tr>
+    <tr><td class="k">开发（后端+前端+App）</td><td>后端：电站（含班次/变比配置）、记录数据模型（机组引用平台设备；计量表用平台电表/气表菜单，新增发电方/用电方类型）、配置与抄表 API、公式链计算+连锁重算、报表 API、自定义表头 API、机组运行记录（带已发电标志）、撬电表按抄表周期自动留存、Excel 导出、菜单权限/字典、修改人/修改时间审计；PC：电站配置页（变比/班次）、发电服务报表页（动态双行表头/合计/累计总合计/自定义表头弹窗）、修改弹窗、导出接入；App：工作台「抄表」（绑定电站/当天待填/历史日/月）、录入表单（动态读数+电表电量参考+机组多选带已发电标志）；i18n 中英配平</td><td><b>4 天</b></td></tr>
     <tr><td class="k">测试与回归</td><td>三端联调、Excel 6~11 月真实数据回填核对（±0.001）、导出版式比对、权限用例、回归与发版</td><td><b>2 天</b></td></tr>
     <tr><td class="k"><b>合计</b></td><td>—</td><td><b>7 天</b></td></tr>
   </table>
 
-  <h2>6. 口径确认（8.1~8.7 已确认 2026-11-16 · 8.8 待确认）</h2>
+  <h2>6. 口径确认（8.1~8.9 全部已确认）</h2>
   <table>
     <tr><th>#</th><th>事项</th><th>默认口径</th></tr>
-    <tr><td class="k">1</td><td>备注多机组拼接分隔符</td><td>✅ 已确认：「、」连接，如 <b>24031-1、24031-2</b></td></tr>
+    <tr><td class="k">1</td><td>备注多机组拼接分隔符</td><td>✅ 已确认：「、」连接，如 <b>240031-1、240031-2</b></td></tr>
     <tr><td class="k">2</td><td>机组与撬的计算关系</td><td>机组仅用于备注勾选，与电量计算无关（电量按撬电表差值）</td></tr>
     <tr><td class="k">3</td><td>中途增减撬</td><td>只允许新增（录初始读数，历史保留），不允许删除</td></tr>
     <tr><td class="k">4</td><td>固定三表</td><td>✅ 已确认：流量计（沃达）、电表（井队）、流量计（井队）均为<b>每个电站的初始配置</b>，各一块</td></tr>
     <tr><td class="k">5</td><td>工况字典初始清单</td><td>✅ 已确认：字典初始化为原表 Excel 出现值（组合工况拆分单项、错别字归并），清单见下方</td></tr>
     <tr><td class="k">6</td><td>App 端是否查看报表</td><td>✅ 已确认：App 仅录入；查看/导出仅 PC</td></tr>
     <tr><td class="k">7</td><td>工况组合填报</td><td>✅ 已确认：一格可多工况（如「等待下钻，场地维修」「电测，起钻」），字典支持<b>多选</b>拼接展示</td></tr>
-    <tr><td class="k">8</td><td>班次时间变更生效时点</td><td>❓ 待确认：默认自<b>下一自然月</b>生效（当月及历史月骨架不变，向下兼容）</td></tr>  <div style="margin-top:10px;">
+    <tr><td class="k">8</td><td>班次时间变更生效时点</td><td>✅ 已确认：自<b>下一自然月</b>生效（当月及历史月骨架不变，向下兼容）</td></tr>
+    <tr><td class="k">9</td><td>撬电表留存机制（v1.4 新增）</td><td>✅ 已确认（2026-11-24）：<b>几点录、取几点的值</b>——系统按所填班次时间点取撬电表平台集采读数（自动留存于班次时间点），App「电表电量(参考)」对应展示</td></tr>  <div style="margin-top:10px;">
     <div style="font-size:12px;color:#606266;font-weight:600;margin-bottom:6px;">工况字典初始清单（60 项，提取自原表 Excel，组合工况已拆分为单项）：</div>
     <div class="chips"><span class="chip">一开</span><span class="chip">一开钻进</span><span class="chip">下套筒</span><span class="chip">下套管</span><span class="chip">下导管</span><span class="chip">下钻</span><span class="chip">下钻测座标</span><span class="chip">井场安装</span><span class="chip">井场拆解</span><span class="chip">井场搬迁</span><span class="chip">井场整修</span><span class="chip">井场移井架</span><span class="chip">移井架</span><span class="chip">准备移井架</span><span class="chip">推井架</span><span class="chip">放井架</span><span class="chip">井场维修</span><span class="chip">场内维修</span><span class="chip">场地维修</span><span class="chip">维修</span><span class="chip">整改现场</span><span class="chip">整理井场</span><span class="chip">整理场地</span><span class="chip">整理平台</span><span class="chip">整理管线</span><span class="chip">候凝</span><span class="chip">固井</span><span class="chip">试压</span><span class="chip">测压</span><span class="chip">调校</span><span class="chip">绷钻具</span><span class="chip">堵漏</span><span class="chip">扫筛</span><span class="chip">循环</span><span class="chip">定向</span><span class="chip">钻表层</span><span class="chip">打表层</span><span class="chip">钻进</span><span class="chip">起钻</span><span class="chip">通井</span><span class="chip">接钻具</span><span class="chip">换钻具</span><span class="chip">更换钻具</span><span class="chip">更换钻头</span><span class="chip">接管线</span><span class="chip">安装管线</span><span class="chip">安装顶驱</span><span class="chip">安装顶驱滑轨</span><span class="chip">安装封井器</span><span class="chip">电测</span><span class="chip">测试仪器</span><span class="chip">等待下钻</span><span class="chip">等待下套管</span><span class="chip">准备下套管</span><span class="chip">演练</span><span class="chip">调试电机</span><span class="chip">开始发电</span><span class="chip">生活用电</span><span class="chip">大型作业</span><span class="chip">断起</span></div>
     <div style="font-size:11px;color:#909399;margin-top:6px;line-height:1.7;">归并说明：侯凝→候凝；生话用电/没有气→生活用电；接钻是→接钻具；通进→通井；与下钻→下钻；打导答→下导管；安装分井器→安装封井器；移井架前准备工作→准备移井架；移井架后→接管线；维修下钻→维修+下钻组合；「断起」原表语义不明，保留待需求方定夺。</div>
@@ -270,6 +272,7 @@
           <thead>
             <tr>
               <th rowspan="2">序号</th><th rowspan="2">日期</th><th rowspan="2">时间</th>
+              <th rowspan="2">抄表时间</th>
               <th rowspan="2">值班人</th><th rowspan="2">工况</th><th rowspan="2">井深(m)</th>
               <th colspan="2">发电撬电表（KW·h）</th>
               <th rowspan="2">流量计（沃达）<br><span style="font-weight:500;font-size:10.5px;">m³N</span></th>
@@ -289,7 +292,7 @@
           </thead>
           <tbody>
             <tr>
-              <td>58</td><td>2026-08-19</td><td>8:00</td><td>安宏社</td><td>钻进</td><td>1520</td>
+              <td>58</td><td>2026-08-19</td><td>8:00</td><td>8:07</td><td>安宏社</td><td>钻进</td><td>1520</td>
               <td class="in">1 041 002</td><td class="in">1 030 447</td>
               <td class="in">196 554.10</td><td class="in">564.86</td><td class="in">734 881.19</td>
               <td class="calc">812.45<br>196 541.28</td><td class="calc">2 215<br>109 568</td>
@@ -298,7 +301,7 @@
               <td>1#.2#.5#.6#</td><td><span class="edit">修改</span></td>
             </tr>
             <tr>
-              <td>59</td><td>2026-08-19</td><td>14:00</td><td>安宏社</td><td>钻进</td><td>1520</td>
+              <td>59</td><td>2026-08-19</td><td>14:00</td><td>14:03</td><td>安宏社</td><td>钻进</td><td>1520</td>
               <td class="in">1 043 376</td><td class="in">1 032 602</td>
               <td class="in">197 620.94</td><td class="in">565.34</td><td class="in">735 789.63</td>
               <td class="calc">1 066.84<br>197 608.12</td><td class="calc">4 529<br>111 783</td>
@@ -307,7 +310,7 @@
               <td>1#.2#.4#.5#.7#</td><td><span class="edit">修改</span></td>
             </tr>
             <tr>
-              <td>60</td><td>2026-08-19</td><td>20:00</td><td>安宏社</td><td>钻进</td><td>1538</td>
+              <td>60</td><td>2026-08-19</td><td>20:00</td><td>20:08</td><td>安宏社</td><td>钻进</td><td>1538</td>
               <td class="in">1 045 890</td><td class="in">1 034 921</td>
               <td class="in">198 801.55</td><td class="in">565.90</td><td class="in">736 802.44</td>
               <td class="calc">1 180.61<br>198 788.73</td><td class="calc">4 833<br>116 616</td>
@@ -316,24 +319,17 @@
               <td>2#.3#.5#.6#.8#</td><td><span class="edit">修改</span></td>
             </tr>
             <tr class="total">
-              <td colspan="11" style="text-align:right;">合计（8月）</td>
+              <td colspan="12" style="text-align:right;">合计（8月）</td>
               <td class="calc">31 265.7</td><td class="calc">118 430</td>
               <td class="calc">25 870.2</td><td class="calc">612 065</td>
               <td class="calc">2.94</td><td class="calc">2.86</td>
               <td colspan="2"></td>
             </tr>
             <tr class="gtotal">
-              <td colspan="11" style="text-align:right;">累计总合计（6+7+8月）</td>
+              <td colspan="12" style="text-align:right;">累计总合计（6+7+8月）</td>
               <td class="calc">86 412.9</td><td class="calc">316 616</td>
               <td class="calc">69 538.5</td><td class="calc">1 629 748</td>
               <td class="calc">3.02</td><td class="calc">2.87</td>
-              <td colspan="2"></td>
-            </tr>
-            <tr class="total">
-              <td colspan="11" style="text-align:right;">核对行（期末读数−期初读数，8/1 8:00 → 8/31 20:00）</td>
-              <td class="calc">117 854.5</td><td class="calc">327 474</td>
-              <td class="calc">115 107.4</td><td class="calc">328 006.8</td>
-              <td class="calc">—</td><td class="calc">—</td>
               <td colspan="2"></td>
             </tr>
           </tbody>
@@ -363,10 +359,10 @@
         <div class="fld"><label>流量计（井队）</label><div class="ipt">735789.63</div></div>
         <div class="fld full"><label>在发机组（勾选自动生成备注）</label>
           <div class="chips">
-            <span class="chip on">24031-1</span><span class="chip on">24031-2</span><span class="chip">24031-3</span><span class="chip on">24031-4</span><span class="chip">24031-5</span><span class="chip on">24031-7</span>
+            <span class="chip on">240031-1</span><span class="chip on">240031-2</span><span class="chip">240031-3</span><span class="chip on">240031-4</span><span class="chip">240031-5</span><span class="chip on">240031-7</span>
           </div>
         </div>
-        <div class="fld full"><label>备注（自动）</label><div class="ipt dis">24031-1、24031-2、24031-4、24031-7</div></div>
+        <div class="fld full"><label>备注（自动）</label><div class="ipt dis">240031-1、240031-2、240031-4、240031-7</div></div>
       </div>
       <div class="dlg-f" style="justify-content:space-between;align-items:center;"><span style="font-size:11px;color:#909399;">修改将记录<b style="color:#606266;">修改人 / 修改时间</b>（审计留痕）</span><span><span class="btn">取 消</span><span class="btn primary">保 存</span></span></div>
     </div>
@@ -400,7 +396,7 @@
 <section class="proto" id="pc-config">
 <div class="proto-label">② PC 端 · 电站（井队）配置（仅管理员；「本人不改专人改」）</div>
 <div class="proto-note">菜单关联关系：挂在平台「电站（井队）」节点下，与「燃气发电服务报表」同级，均由菜单权限控制显隐。</div>
-<div class="proto-note">变比、初始读数、撬清单由管理员维护（机组为平台电站下设备数据，无需在此配置）；新增撬须录入初始读数，历史保留，不允许删除。每块电表基准值 = 初始读数 + 变比（默认 1，井队电表 3960）。班次时间可配置（默认 8:00 / 14:00 / 20:00），变更自下一自然月生效。</div>
+<div class="proto-note">报表基础信息仅维护<b>井队电表变比</b>（唯一计量参数）；各表初始读数在平台「电表 / 气表」菜单维护——电表/气表<b>新增类型（发电方＝撬装挂云猫编号表；用电方＝井队总气表/总电表）</b>，撬电表「开始时电表读数」可编辑；撬电表平台有集采数据，按<b>抄表周期自动留存</b>读数（参考发电量结余）。班次时间可配置（默认 8:00 / 14:00 / 20:00），变更自下一自然月生效。井别/井类型/设计井深/井位号在「电站信息」基础信息维护。</div>
 <div class="pc" style="height:700px;">
   <div class="pc-side">
     <div class="pc-logo"><span class="dot">孚</span>孚创云平台</div>
@@ -431,18 +427,10 @@
         <div style="margin-top:14px;border-top:1px dashed #e4e7ed;padding-top:12px;">
           <div style="font-size:13px;font-weight:600;color:#303133;margin-bottom:10px;">50525电站 · 初始读数与变比（基线，录入后计算依据）</div>
           <div class="dlg-b" style="padding:0;">
-            <div class="fld"><label>电表（井队）变比</label><div class="ipt">3960</div></div>
+            <div class="fld"><label>井队电表变比（报表基础信息）</label><div class="ipt">3960</div></div>
             <div class="fld"><label>报表起始月</label><div class="ipt">2026-06</div></div>
             <div class="fld"><label>班次时间（可配置）</label><div class="ipt dis">08:00 / 14:00 / 20:00（默认）</div></div>
-            <div class="fld"><label>井别</label><div class="ipt">定向井</div></div>
-            <div class="fld"><label>井类型</label><div class="ipt">页岩气</div></div>
-            <div class="fld"><label>设计井深（米）</label><div class="ipt">4500</div></div>
-            <div class="fld"><label>井位号</label><div class="ipt">宁51-H732井</div></div>
-            <div class="fld"><label>VC1000220003撬 电表初始读数</label><div class="ipt">769599</div></div>
-            <div class="fld"><label>VC1000220002撬 电表初始读数</label><div class="ipt">761082</div></div>
-            <div class="fld"><label>流量计（沃达）初始读数</label><div class="ipt">12.823</div></div>
-            <div class="fld"><label>电表（井队）初始读数</label><div class="ipt">431.49</div></div>
-            <div class="fld"><label>流量计（井队）初始读数</label><div class="ipt">568475.98</div></div>
+            <div class="fld full" style="font-size:11px;color:#909399;">各表初始读数在平台「电表 / 气表」菜单维护（类型：发电方＝撬装挂云猫编号表；用电方＝井队总气表/总电表）；撬电表「开始时电表读数」可编辑（见电站详情→电表）；井别/井类型/设计井深/井位号在「电站信息」基础信息维护。</div>
             </div>
         </div>
       </div>
@@ -454,7 +442,7 @@
 </section>
 <section class="proto" id="app">
 <div class="proto-label">③④ App 内嵌 H5 · 抄表列表 / 班次录入（Vue2 + uni-app，菜单权限控制入口）</div>
-<div class="proto-note">左：工作台「抄表」入口 → 选择电站（仅当前用户绑定的电站）→ 默认当天待填，历史按钮可按日/月查看。右：录入表单读数项按电站动态渲染；在发机组后台返回所有机组并带已发电标志（⚡），勾选后备注自动以「、」拼接。</div>
+<div class="proto-note">左：工作台「抄表」入口 → 选择电站（仅当前用户绑定的电站）→ 默认当天待填，历史按钮可按日/月查看。右：录入表单读数项按电站动态渲染；撬电表框下显示「电表电量(参考)」＝按抄表周期自动留存的对应时间点读数（几点抄显示几点）；在发机组后台返回所有机组并带已发电标志（⚡），勾选后备注自动以「、」拼接。</div>
 <div class="phones">
   <div class="phone">
     <div class="status"><span>9:41</span><span>●●●●● 5G</span></div>
@@ -490,20 +478,22 @@
           <div class="fr"><span class="lb">井深（m）</span><input class="mx" value="1538"><span class="unit">m</span></div>
         </div>
         <div class="fgroup">
-          <div class="fr"><span class="lb"><i>*</i>VC1000220003撬</span><input class="mx" placeholder="电表读数"><span class="unit">KW·h</span></div>
-          <div class="fr"><span class="lb"><i>*</i>VC1000220002撬</span><input class="mx" placeholder="电表读数"><span class="unit">KW·h</span></div>
-          <div class="fr"><span class="lb"><i>*</i>流量计（沃达）</span><input class="mx" placeholder="流量读数"><span class="unit">m³N</span></div>
+          <div class="fr" style="padding-bottom:4px;"><span class="lb"><i>*</i>VC1000220003撬</span><input class="mx" placeholder="电表读数"><span class="unit">KW·h</span></div>
+          <div style="text-align:right;font-size:10px;color:#409EFF;padding:0 0 8px;">电表电量(参考) 1 045 890 kWh <span style="color:#909399;">（20:00 自动留存）</span></div>
+          <div class="fr" style="padding-bottom:4px;"><span class="lb"><i>*</i>VC1000220002撬</span><input class="mx" placeholder="电表读数"><span class="unit">KW·h</span></div>
+          <div style="text-align:right;font-size:10px;color:#409EFF;padding:0 0 8px;">电表电量(参考) 1 034 921 kWh <span style="color:#909399;">（20:00 自动留存）</span></div>
+          <div class="fr"><span class="lb">流量计（沃达）</span><input class="mx" placeholder="流量读数"><span class="unit">m³N</span></div>
           <div class="fr"><span class="lb"><i>*</i>电表（井队）</span><input class="mx" placeholder="电表读数"><span class="unit">KW·h</span></div>
-          <div class="fr"><span class="lb"><i>*</i>流量计（井队）</span><input class="mx" placeholder="流量读数"><span class="unit">m³N</span></div>
+          <div class="fr"><span class="lb">流量计（井队）</span><input class="mx" placeholder="流量读数"><span class="unit">m³N</span></div>
         </div>
         <div class="fgroup">
           <div class="fr" style="border:none;padding-bottom:2px;"><span class="lb"><i>*</i>在发机组</span><span class="val ph" style="font-size:10.5px;">勾选后自动生成备注</span></div>
           <div class="uchips">
-            <span class="chip on">⚡24031-1</span><span class="chip on">⚡24031-2</span><span class="chip">24031-3</span><span class="chip on">⚡24031-5</span><span class="chip">24031-6</span><span class="chip">24031-7</span><span class="chip">24031-8</span>
+            <span class="chip on">⚡240031-1</span><span class="chip on">⚡240031-2</span><span class="chip">240031-3</span><span class="chip on">⚡240031-5</span><span class="chip">240031-6</span><span class="chip">240031-7</span><span class="chip">240031-8</span>
           </div>
           <div style="font-size:10px;color:#909399;margin:-2px 0 6px;">后台返回所有机组，⚡ = 已发电（运行记录标志），支持默认勾选</div>
         </div>
-        <div class="uremark">备注（自动）：<b>24031-1、24031-2、24031-5</b></div>
+        <div class="uremark">备注（自动）：<b>240031-1、240031-2、240031-5</b></div>
         <div class="fab" style="margin:0;">保存（服务端按 Excel 口径计算）</div>
       </div>
     </div>
@@ -13777,7 +13767,7 @@
 		<td style="border-top: 1px solid #b5c6ea; border-bottom: 1px solid #b5c6ea; border-left: 1px solid #b5c6ea; border-right: 1px solid #b5c6ea" align="center" valign=middle bgcolor="#EBF0FA" sdval="0" sdnum="2052;0;0.00_ " data-sheets-formula="=IF((RC[-9]-431.49)*3960&lt;0,0,(RC[-9]-431.49)*3960)" data-sheets-value="{ &quot;1&quot;: 3, &quot;3&quot;: 0}" data-sheets-numberformat="{ &quot;1&quot;: 2, &quot;2&quot;: &quot;0.00_ &quot;, &quot;3&quot;: 1}"><font face="Microsoft YaHei" color="#000000">0.00 </font></td>
 		<td style="border-top: 1px solid #b5c6ea; border-bottom: 1px solid #b5c6ea; border-left: 1px solid #b5c6ea; border-right: 1px solid #b5c6ea" align="center" valign=middle bgcolor="#EBF0FA" sdval="0" sdnum="2052;0;0.00_ " data-sheets-formula="=IFERROR(RC[-6]/RC[-8],0)" data-sheets-value="{ &quot;1&quot;: 3, &quot;3&quot;: 0}" data-sheets-numberformat="{ &quot;1&quot;: 2, &quot;2&quot;: &quot;0.00_ &quot;, &quot;3&quot;: 1}"><font face="Microsoft YaHei" color="#000000">0.00 </font></td>
 		<td style="border-top: 1px solid #b5c6ea; border-bottom: 1px solid #b5c6ea; border-left: 1px solid #b5c6ea; border-right: 1px solid #b5c6ea" align="center" valign=middle bgcolor="#EBF0FA" sdval="0" sdnum="2052;0;0.00_ " data-sheets-formula="=IFERROR(RC[-3]/RC[-5],0)" data-sheets-value="{ &quot;1&quot;: 3, &quot;3&quot;: 0}" data-sheets-numberformat="{ &quot;1&quot;: 2, &quot;2&quot;: &quot;0.00_ &quot;, &quot;3&quot;: 1}"><font face="Microsoft YaHei" color="#000000">0.00 </font></td>
-		<td style="border-top: 1px solid #b6c7ea; border-bottom: 1px solid #b6c7ea; border-left: 1px solid #b6c7ea; border-right: 1px solid #4874cb" align="center" valign=middle bgcolor="#FFFFFF" data-sheets-value="{ &quot;1&quot;: 2, &quot;2&quot;: &quot;24031-1、24031-2、24031-3、24031-4&quot;}"><font color="#000000">24031-1、24031-2、24031-3、24031-4</font></td>
+		<td style="border-top: 1px solid #b6c7ea; border-bottom: 1px solid #b6c7ea; border-left: 1px solid #b6c7ea; border-right: 1px solid #4874cb" align="center" valign=middle bgcolor="#FFFFFF" data-sheets-value="{ &quot;1&quot;: 2, &quot;2&quot;: &quot;240031-1、240031-2、240031-3、240031-4&quot;}"><font color="#000000">240031-1、240031-2、240031-3、240031-4</font></td>
 	</tr>
 	<tr>
 		<td style="border-top: 1px solid #b6c7ea; border-bottom: 1px solid #b6c7ea; border-left: 1px solid #b6c7ea; border-right: 1px solid #b6c7ea" height="30" align="center" valign=middle bgcolor="#EDF1FA" sdval="38" sdnum="2052;"><font face="Microsoft YaHei" color="#000000">38</font></td>

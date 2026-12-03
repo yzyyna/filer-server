@@ -68,6 +68,7 @@ AUTH_ENABLED=false npm start
 | `FORTREST_SECRET` | *(自动基于密码生成)* | 资源中心 Cookie 签名密钥 |
 | `BIG_FILE_PASSWORD` | `fortrust666` | 大文件上传密码 |
 | `BIG_FILE_MB` | `100` | 大文件阈值（MB），超过需携带大文件密码 |
+| `ACCESS_LOG` | `true` | 是否开启终端请求访问日志（方法/路径/状态/耗时）。设为 `false` 关闭 |
 
 ---
 

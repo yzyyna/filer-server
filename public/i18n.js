@@ -74,7 +74,12 @@
       'lang.en': 'English',
       'lang.zh': '中文',
       'lang.ja': '日本語',
-      'lang.ko': '한국어'
+      'lang.ko': '한국어',
+
+      'theme.label': 'Theme',
+      'theme.system': '◐ System',
+      'theme.light': '☀️ Light',
+      'theme.dark': '🌙 Dark'
     },
 
     zh: {
@@ -138,7 +143,12 @@
       'lang.en': 'English',
       'lang.zh': '中文',
       'lang.ja': '日本語',
-      'lang.ko': '한국어'
+      'lang.ko': '한국어',
+
+      'theme.label': '主题',
+      'theme.system': '◐ 跟随系统',
+      'theme.light': '☀️ 浅色',
+      'theme.dark': '🌙 深色'
     },
 
     ja: {
@@ -202,7 +212,12 @@
       'lang.en': 'English',
       'lang.zh': '中文',
       'lang.ja': '日本語',
-      'lang.ko': '한국어'
+      'lang.ko': '한국어',
+
+      'theme.label': 'テーマ',
+      'theme.system': '◐ システム',
+      'theme.light': '☀️ ライト',
+      'theme.dark': '🌙 ダーク'
     },
 
     ko: {
@@ -266,7 +281,12 @@
       'lang.en': 'English',
       'lang.zh': '中文',
       'lang.ja': '日本語',
-      'lang.ko': '한국어'
+      'lang.ko': '한국어',
+
+      'theme.label': '테마',
+      'theme.system': '◐ 시스템',
+      'theme.light': '☀️ 라이트',
+      'theme.dark': '🌙 다크'
     }
   };
 

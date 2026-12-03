@@ -3,21 +3,86 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
     <title>File Server</title>
+    <script>
+      ;(function () {
+        var mode = 'system'
+        try {
+          mode = localStorage.getItem('filer-server-theme') || 'system'
+        } catch (e) {}
+        if (mode !== 'light' && mode !== 'dark') mode = 'system'
+        var dark =
+          mode === 'dark' ||
+          (mode === 'system' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
+        document.documentElement.setAttribute('data-theme-mode', mode)
+      })()
+    </script>
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono&display=swap"
       rel="stylesheet"
     />
     <style>
-      :root {
+      :root,
+      [data-theme='dark'] {
+        color-scheme: dark;
         --bg-color: #0a0a0c;
         --panel-bg: #141417;
         --accent: #00f2ff;
         --accent-glow: rgba(0, 242, 255, 0.3);
+        --accent-border: rgba(0, 242, 255, 0.35);
+        --accent-text-on: #000;
+        --preview-color: #00ffa2;
         --danger: #ff4d4d;
+        --danger-solid: #dc2626;
+        --danger-border: rgba(255, 77, 77, 0.3);
+        --danger-bg: rgba(255, 77, 77, 0.1);
         --text-main: #e0e0e6;
         --text-dim: #88888f;
         --border: #2d2d33;
+        --surface-hover: rgba(255, 255, 255, 0.03);
+        --surface-dropzone: rgba(255, 255, 255, 0.02);
+        --progress-track: #222;
+        --panel-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        --modal-backdrop: rgba(0, 0, 0, 0.85);
+        --auth-shadow: 0 10px 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 242, 255, 0.1);
+        --pre-bg: #0a0a0c;
+        --status-tag-color: #666;
+        --modal-title-color: #00f2ff;
+        --modal-close-color: #e0e0e6;
+        --modal-close-border: #2d2d33;
+      }
+
+      [data-theme='light'] {
+        color-scheme: light;
+        --bg-color: #f3f6fa;
+        --panel-bg: #ffffff;
+        --accent: #0284c7;
+        --accent-glow: rgba(2, 132, 199, 0.14);
+        --accent-border: rgba(2, 132, 199, 0.35);
+        --accent-text-on: #ffffff;
+        --preview-color: #059669;
+        --danger: #dc2626;
+        --danger-solid: #dc2626;
+        --danger-border: rgba(220, 38, 38, 0.3);
+        --danger-bg: rgba(220, 38, 38, 0.08);
+        --text-main: #0f172a;
+        --text-dim: #64748b;
+        --border: #e2e8f0;
+        --surface-hover: #f8fafc;
+        --surface-dropzone: #f8fafc;
+        --progress-track: #e2e8f0;
+        --panel-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+        --modal-backdrop: rgba(15, 23, 42, 0.65);
+        --auth-shadow: 0 20px 45px rgba(15, 23, 42, 0.18);
+        --pre-bg: #f8fafc;
+        --status-tag-color: #64748b;
+        --modal-title-color: #f8fafc;
+        --modal-close-color: #f8fafc;
+        --modal-close-border: rgba(255, 255, 255, 0.35);
       }
 
       * {
@@ -43,7 +108,7 @@
         border: 1px solid var(--border);
         border-radius: 12px;
         padding: 2rem;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        box-shadow: var(--panel-shadow);
       }
 
       header {
@@ -71,7 +136,7 @@
         padding: 3rem 1rem;
         text-align: center;
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        background: rgba(255, 255, 255, 0.02);
+        background: var(--surface-dropzone);
         cursor: pointer;
       }
 
@@ -113,7 +178,7 @@
 
       .btn-primary {
         background: var(--accent);
-        color: #000;
+        color: var(--accent-text-on);
         border: none;
       }
 
@@ -130,7 +195,7 @@
 
       .progress-track {
         height: 6px;
-        background: #222;
+        background: var(--progress-track);
         border-radius: 10px;
         overflow: hidden;
       }
@@ -138,7 +203,7 @@
       .progress-fill {
         height: 100%;
         width: 0%;
-        background: linear-gradient(90deg, var(--accent), #00ffa2);
+        background: linear-gradient(90deg, var(--accent), var(--preview-color));
         box-shadow: 0 0 10px var(--accent-glow);
         transition: width 0.2s ease-out;
       }
@@ -167,7 +232,7 @@
       }
 
       .file-item:hover {
-        background: rgba(255, 255, 255, 0.03);
+        background: var(--surface-hover);
       }
 
       .file-meta {
@@ -202,7 +267,7 @@
 
       .action-del {
         background: none;
-        border: 1px solid rgba(255, 77, 77, 0.3);
+        border: 1px solid var(--danger-border);
         color: var(--danger);
         font-size: 0.75rem;
         padding: 0.2rem 0.5rem;
@@ -211,7 +276,7 @@
       }
 
       .action-del:hover {
-        background: var(--danger);
+        background: var(--danger-solid);
         color: white;
       }
 
@@ -285,7 +350,7 @@
       }
 
       .breadcrumb-sep {
-        color: var(--border);
+        color: var(--text-dim);
         font-family: 'JetBrains Mono', monospace;
       }
 
@@ -304,7 +369,7 @@
 
       /* === Action Buttons (Preview / Copy) === */
       .action-preview {
-        color: #00ffa2;
+        color: var(--preview-color);
         text-decoration: none;
         font-size: 0.85rem;
         font-weight: 600;
@@ -313,7 +378,7 @@
 
       .action-copy {
         background: none;
-        border: 1px solid rgba(0, 242, 255, 0.3);
+        border: 1px solid var(--accent-border);
         color: var(--accent);
         font-size: 0.75rem;
         padding: 0.2rem 0.5rem;
@@ -325,7 +390,7 @@
 
       .action-copy:hover {
         background: var(--accent);
-        color: #000;
+        color: var(--accent-text-on);
       }
 
       /* === Preview Modal === */
@@ -333,7 +398,7 @@
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.85);
+        background: var(--modal-backdrop);
         backdrop-filter: blur(6px);
         z-index: 1000;
         align-items: center;
@@ -364,13 +429,24 @@
         object-fit: contain;
       }
 
+      [data-theme='dark'] .modal-content img {
+        background-color: #f8fafc;
+        background-image:
+          linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+          linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+          linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+        background-size: 16px 16px;
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      }
+
       .modal-close {
         position: absolute;
         top: -2.5rem;
         right: 0;
-        background: none;
-        border: 1px solid var(--border);
-        color: var(--text-main);
+        background: rgba(15, 23, 42, 0.35);
+        border: 1px solid var(--modal-close-border);
+        color: var(--modal-close-color);
         width: 2rem;
         height: 2rem;
         border-radius: 50%;
@@ -386,7 +462,7 @@
       }
 
       .modal-title {
-        color: var(--accent);
+        color: var(--modal-title-color);
         font-family: 'JetBrains Mono', monospace;
         font-size: 0.85rem;
         word-break: break-all;
@@ -427,13 +503,14 @@
       .header-right {
         display: flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 0.75rem;
       }
 
       .btn-auth {
         background: transparent;
         color: var(--accent);
-        border: 1px solid rgba(0, 242, 255, 0.4);
+        border: 1px solid var(--accent-border);
         border-radius: 6px;
         padding: 0.3rem 0.65rem;
         font-family: 'JetBrains Mono', monospace;
@@ -459,7 +536,7 @@
       .btn-auth.logged-in:hover {
         color: var(--danger);
         border-color: var(--danger);
-        background: rgba(255, 77, 77, 0.1);
+        background: var(--danger-bg);
       }
 
       /* === Auth Modal Box === */
@@ -470,7 +547,7 @@
         padding: 2rem;
         width: 100%;
         max-width: 380px;
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 242, 255, 0.1);
+        box-shadow: var(--auth-shadow);
       }
 
       .auth-title {
@@ -496,7 +573,7 @@
 
       .auth-input {
         width: 100%;
-        background: #0a0a0c;
+        background: var(--bg-color);
         border: 1px solid var(--border);
         border-radius: 6px;
         padding: 0.65rem 0.85rem;
@@ -555,6 +632,11 @@
           <h1 data-i18n="app.explorer">File Explorer</h1>
           <div class="header-right">
             <button id="authBtn" class="btn-auth" style="display: none;"></button>
+            <select class="lang-select" id="themeSelect" data-i18n-title="theme.label" title="Theme">
+              <option value="system" data-i18n="theme.system">◐ System</option>
+              <option value="light" data-i18n="theme.light">☀️ Light</option>
+              <option value="dark" data-i18n="theme.dark">🌙 Dark</option>
+            </select>
             <select class="lang-select" id="langSelect" title="Language">
               <option value="en">English</option>
               <option value="zh">中文</option>
@@ -566,7 +648,7 @@
               data-i18n="app.version"
               style="
                 font-size: 0.7rem;
-                color: #444;
+                color: var(--status-tag-color);
                 font-family: 'JetBrains Mono';
               "
             >
@@ -672,6 +754,58 @@
         updateAuthUI()
         loadFiles()
       })
+
+      // --- 主题切换（支持自动跟随系统 / 浅色 / 深色，默认跟随系统）---
+      const THEME_KEY = 'filer-server-theme'
+      const themeSelect = document.getElementById('themeSelect')
+      const themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
+
+      function getSavedThemeMode() {
+        try {
+          const v = localStorage.getItem(THEME_KEY)
+          if (v === 'light' || v === 'dark' || v === 'system') return v
+        } catch (e) {}
+        return 'system'
+      }
+
+      let currentThemeMode = getSavedThemeMode()
+
+      function applyTheme(mode, persist) {
+        const validMode = (mode === 'light' || mode === 'dark') ? mode : 'system'
+        currentThemeMode = validMode
+        const dark = validMode === 'dark' || (validMode === 'system' && Boolean(themeMedia && themeMedia.matches))
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
+        document.documentElement.setAttribute('data-theme-mode', validMode)
+        if (themeSelect) themeSelect.value = validMode
+        if (persist) {
+          try {
+            localStorage.setItem(THEME_KEY, validMode)
+          } catch (e) {}
+        }
+      }
+
+      if (themeSelect) {
+        themeSelect.addEventListener('change', (e) => {
+          applyTheme(e.target.value, true)
+        })
+      }
+
+      if (themeMedia) {
+        const onSystemThemeChange = () => {
+          if (currentThemeMode === 'system') applyTheme('system', false)
+        }
+        if (themeMedia.addEventListener) {
+          themeMedia.addEventListener('change', onSystemThemeChange)
+        } else if (themeMedia.addListener) {
+          themeMedia.addListener(onSystemThemeChange)
+        }
+      }
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === THEME_KEY || e.key === null) applyTheme(getSavedThemeMode(), false)
+      })
+
+      applyTheme(currentThemeMode, false)
 
       // --- 鉴权状态与 UI ---
       function updateAuthUI() {
@@ -933,7 +1067,7 @@
             return r.text()
           }).then(text => {
             const pre = document.createElement('pre')
-            pre.style.cssText = 'max-width:90vw;max-height:75vh;overflow:auto;background:#0a0a0c;padding:1rem;border-radius:8px;color:var(--text-main);font-family:JetBrains Mono,monospace;font-size:0.8rem;border:1px solid var(--border);'
+            pre.style.cssText = 'max-width:90vw;max-height:75vh;overflow:auto;background:var(--pre-bg);padding:1rem;border-radius:8px;color:var(--text-main);font-family:JetBrains Mono,monospace;font-size:0.8rem;border:1px solid var(--border);'
             pre.textContent = text
             modalBody.appendChild(pre)
           }).catch((e) => {

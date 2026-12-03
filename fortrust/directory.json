@@ -1,5 +1,5 @@
 {
-  "buildTime": "2026-11-17T03:32:35.719Z",
+  "buildTime": "2026-12-01T06:58:40.905Z",
   "data": [
     {
       "name": "三一",
@@ -136,9 +136,64 @@
         {
           "name": "燃气发电服务报表",
           "path": "/fortrust/%E6%B2%83%E8%BE%BE/%E7%87%83%E6%B0%94%E5%8F%91%E7%94%B5%E6%9C%8D%E5%8A%A1%E6%8A%A5%E8%A1%A8/",
-          "url": "/fortrust/%E6%B2%83%E8%BE%BE/%E7%87%83%E6%B0%94%E5%8F%91%E7%94%B5%E6%9C%8D%E5%8A%A1%E6%8A%A5%E8%A1%A8/%E6%B2%83%E8%BE%BE%E7%87%83%E6%B0%94%E5%8F%91%E7%94%B5%E6%8A%A5%E8%A1%A8%E9%9C%80%E6%B1%82.html",
+          "url": "/fortrust/%E6%B2%83%E8%BE%BE/%E7%87%83%E6%B0%94%E5%8F%91%E7%94%B5%E6%9C%8D%E5%8A%A1%E6%8A%A5%E8%A1%A8/50525%E9%98%9F%E7%87%83%E6%B0%94%E5%8F%91%E7%94%B5%E6%8A%A5%E8%A1%A8(1)(22)(2).xlsx",
           "hasIndex": false,
           "files": [
+            {
+              "fileName": "50525队燃气发电报表(1)(22)(2).xlsx",
+              "title": "50525队燃气发电报表(1)(22)(2)",
+              "ext": ".xlsx",
+              "category": "xlsx",
+              "icon": "📊",
+              "actionType": "preview",
+              "url": "/fortrust/%E6%B2%83%E8%BE%BE/%E7%87%83%E6%B0%94%E5%8F%91%E7%94%B5%E6%9C%8D%E5%8A%A1%E6%8A%A5%E8%A1%A8/50525%E9%98%9F%E7%87%83%E6%B0%94%E5%8F%91%E7%94%B5%E6%8A%A5%E8%A1%A8(1)(22)(2).xlsx",
+              "size": "155.9 KB",
+              "isIndex": false
+            },
+            {
+              "fileName": "发电撬计量拓扑图.html",
+              "title": "发电撬计量拓扑图",
+              "ext": ".html",
+              "category": "html",
+              "icon": "📄",
+              "actionType": "new_tab",
+              "url": "/fortrust/%E6%B2%83%E8%BE%BE/%E7%87%83%E6%B0%94%E5%8F%91%E7%94%B5%E6%9C%8D%E5%8A%A1%E6%8A%A5%E8%A1%A8/%E5%8F%91%E7%94%B5%E6%92%AC%E8%AE%A1%E9%87%8F%E6%8B%93%E6%89%91%E5%9B%BE.html",
+              "size": "10.7 KB",
+              "isIndex": false
+            },
+            {
+              "fileName": "发电撬计量拓扑图.png",
+              "title": "发电撬计量拓扑图",
+              "ext": ".png",
+              "category": "image",
+              "icon": "🖼️",
+              "actionType": "preview",
+              "url": "/fortrust/%E6%B2%83%E8%BE%BE/%E7%87%83%E6%B0%94%E5%8F%91%E7%94%B5%E6%9C%8D%E5%8A%A1%E6%8A%A5%E8%A1%A8/%E5%8F%91%E7%94%B5%E6%92%AC%E8%AE%A1%E9%87%8F%E6%8B%93%E6%89%91%E5%9B%BE.png",
+              "size": "272.9 KB",
+              "isIndex": false
+            },
+            {
+              "fileName": "燃气发电报表计算公式汇总.md",
+              "title": "燃气发电报表计算公式汇总",
+              "ext": ".md",
+              "category": "md",
+              "icon": "📃",
+              "actionType": "preview",
+              "url": "/fortrust/%E6%B2%83%E8%BE%BE/%E7%87%83%E6%B0%94%E5%8F%91%E7%94%B5%E6%9C%8D%E5%8A%A1%E6%8A%A5%E8%A1%A8/%E7%87%83%E6%B0%94%E5%8F%91%E7%94%B5%E6%8A%A5%E8%A1%A8%E8%AE%A1%E7%AE%97%E5%85%AC%E5%BC%8F%E6%B1%87%E6%80%BB.md",
+              "size": "7.4 KB",
+              "isIndex": false
+            },
+            {
+              "fileName": "燃气发电报表数据表清单.md",
+              "title": "燃气发电报表数据表清单",
+              "ext": ".md",
+              "category": "md",
+              "icon": "📃",
+              "actionType": "preview",
+              "url": "/fortrust/%E6%B2%83%E8%BE%BE/%E7%87%83%E6%B0%94%E5%8F%91%E7%94%B5%E6%9C%8D%E5%8A%A1%E6%8A%A5%E8%A1%A8/%E7%87%83%E6%B0%94%E5%8F%91%E7%94%B5%E6%8A%A5%E8%A1%A8%E6%95%B0%E6%8D%AE%E8%A1%A8%E6%B8%85%E5%8D%95.md",
+              "size": "9.1 KB",
+              "isIndex": false
+            },
             {
               "fileName": "沃达燃气发电报表需求.html",
               "title": "沃达燃气发电报表需求",
@@ -169,7 +224,7 @@
               "icon": "📃",
               "actionType": "preview",
               "url": "/fortrust/%E6%B2%83%E8%BE%BE/%E7%87%83%E6%B0%94%E5%8F%91%E7%94%B5%E6%9C%8D%E5%8A%A1%E6%8A%A5%E8%A1%A8/VODA_POWER_REPORT.md",
-              "size": "22.3 KB",
+              "size": "27.7 KB",
               "isIndex": false
             }
           ],

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>ZCode自动化部署记录</title>
+<style>
+  :root {
+    --bg:#f6f8fa; --card:#fff; --line:#e4e8ee; --tx:#1f2733; --tx2:#5b6776;
+    --thbg:#fbfcfe; --rowline:#f0f3f7; --hover:#f4f8ff;
+    --detbg:#fafff3; --detline:#f0ead2; --dettx:#3d4854;
+    --okbg:#e6f5ea; --oktx:#1a7f37; --trbg:#eef2ff; --trtx:#4356c0;
+    --cabg:#fff0f0; --catx:#c0392b; --ukbg:#fdf6e3; --uktx:#9a7b16;
+    --caret:#9aa7b5; --ctrlbg:#fff;
+  }
+  html.dark {
+    --bg:#12161d; --card:#1b212b; --line:#2c3441; --tx:#e2e7ee; --tx2:#93a0b0;
+    --thbg:#1f2733; --rowline:#242c38; --hover:#232d3d;
+    --detbg:#20261e; --detline:#39402e; --dettx:#c8d0b8;
+    --okbg:#15301f; --oktx:#5fc97e; --trbg:#232a4d; --trtx:#8fa2ff;
+    --cabg:#3a1f22; --catx:#ff8a80; --ukbg:#332b17; --uktx:#d8b45a;
+    --caret:#6b7889; --ctrlbg:#1b212b;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:24px; background:var(--bg); color:var(--tx);
+         font:14px/1.5 -apple-system,"PingFang SC","Segoe UI",sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:var(--tx2); font-size:12.5px; margin-bottom:16px; }
+  .cards { display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 18px; }
+  .card .n { font-size:22px; font-weight:700; }
+  .card .l { color:var(--tx2); font-size:12px; }
+  .bar { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; align-items:center; }
+  select, input { padding:6px 10px; border:1px solid var(--line); border-radius:8px;
+                  background:var(--card); font-size:13px; color:var(--tx); }
+  input { width:220px; }
+  .tblwrap { background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:auto; max-height:72vh; }
+  table { border-collapse:collapse; width:100%; }
+  thead th { position:sticky; top:0; background:var(--thbg); border-bottom:1px solid var(--line);
+             text-align:left; padding:10px 12px; font-size:12.5px; color:var(--tx2); white-space:nowrap; }
+  tbody td.main-cell { border-bottom:1px solid var(--rowline); padding:9px 12px; vertical-align:top; }
+  tr.main { cursor:default; }
+  tr.main[data-has] { cursor:pointer; }
+  tr.main[data-has]:hover td.main-cell { background:var(--hover); }
+  td.time { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .env { display:inline-block; padding:2px 9px; border-radius:20px; font-size:12px; white-space:nowrap; }
+  .pkg { font-family:ui-monospace,Menlo,monospace; font-size:12.5px; overflow-wrap:anywhere; }
+  .branch { font-family:ui-monospace,Menlo,monospace; font-size:12.5px; color:var(--tx2); white-space:nowrap; }
+  .bdg { display:inline-block; padding:2px 9px; border-radius:6px; font-size:12px; white-space:nowrap; }
+  .bdg.ok { background:var(--okbg); color:var(--oktx); }
+  .bdg.trigger { background:var(--trbg); color:var(--trtx); }
+  .bdg.cancel { background:var(--cabg); color:var(--catx); }
+  .bdg.unknown { background:var(--ukbg); color:var(--uktx); }
+  .caret { color:var(--caret); display:inline-block; margin-left:4px; transition:transform .15s; }
+  tr.open .caret { transform:rotate(90deg); }
+  .skill b { font-weight:600; }
+  .skill .proj { display:inline-block; font-size:11px; color:var(--tx2); border:1px solid var(--line);
+                 border-radius:4px; padding:0 5px; margin-right:6px; }
+  tr.det td { background:var(--detbg); border-bottom:1px solid var(--detline); padding:10px 18px 14px 26px; }
+  tr.det pre { margin:0; white-space:pre-wrap; font:12.5px/1.75 ui-monospace,Menlo,monospace; color:var(--dettx); }
+  .foot { color:var(--tx2); font-size:12px; margin-top:12px; line-height:1.8; }
+  .foot code { color:var(--tx); }
+  /* 环境徽章暗色适配：底色压暗保留色相，文字统一浅色保证对比度 */
+  html.dark .env { filter:brightness(.55) saturate(1.2); color:var(--tx) !important;
+                   border:1px solid var(--line); }
+  /* 主题与语言切换按钮 */
+  .sw { display:flex; gap:6px; margin-left:auto; }
+  .sw button { padding:5px 12px; border:1px solid var(--line); border-radius:8px;
+               background:var(--card); color:var(--tx); font-size:12.5px; cursor:pointer; }
+  .sw button:hover { border-color:var(--tx2); }
+  @media (prefers-color-scheme: dark) {
+    html:not(.force-light) { color-scheme: dark; }
+  }
+  html.force-dark, html.force-light { color-scheme: inherit; }
+</style>
+</head>
+<body>
+  <h1 data-i18n="title">ZCode自动化部署记录</h1>
+  <div class="sub"><span data-i18n="sub">iot-web / App 外壳 / App 内嵌 / 后端 Jenkins · 全项目部署台账 · 带 ▸ 的行点击可展开执行详情</span></div>
+  <div class="cards" id="cards"></div>
+  <div class="bar">
+    <select id="fEnv"><option value="" data-i18n="allEnv">全部环境</option></select>
+    <select id="fSkill"><option value="" data-i18n="allSkill">全部技能</option></select>
+    <select id="fResult">
+      <option value="" data-i18n="allResult">全部结果</option>
+      <option value="ok" data-i18n="rOk">✅ 成功</option>
+      <option value="trigger" data-i18n="rTr">已触发</option>
+      <option value="cancel" data-i18n="rCa">⛔ 取消</option>
+      <option value="unknown" data-i18n="rUn">？待核</option>
+    </select>
+    <input id="q" data-ph="ph" placeholder="搜索 包名 / 分支 / commit / 备份名 …">
+    <span class="sub" id="count" style="align-self:center"></span>
+    <span class="sw">
+      <button id="btnTheme" title="主题"></button>
+    </span>
+  </div>
+  <div class="tblwrap">
+  <table>
+    <thead><tr>
+      <th id="thTime">时间 ▾</th><th data-i18n="hEnv">环境</th><th data-i18n="hSkill">项目 · 技能</th>
+      <th data-i18n="hBranch">分支 @ commit</th><th data-i18n="hPkg">发布包 / 构建</th><th data-i18n="hResult">结果</th>
+    </tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+  </div>
+  <div class="foot" id="foot"></div>
+<script>
+/* ───────── 主题：跟随系统 / 浅色 / 深色 三态循环切换（localStorage 记忆） ───────── */
+(function(){
+  const saved = localStorage.getItem('dl-theme');
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  function apply(mode){ // mode: 'auto' | 'light' | 'dark'
+    const dark = mode === 'dark' || (mode === 'auto' && mq.matches);
+    document.documentElement.classList.toggle('dark', dark);
+    document.documentElement.classList.toggle('force-dark', mode === 'dark');
+    document.documentElement.classList.toggle('force-light', mode === 'light');
+  }
+  let mode = (saved === 'auto' || saved === 'light' || saved === 'dark') ? saved : 'auto';
+  apply(mode);
+  mq.addEventListener('change', function(){ if ((localStorage.getItem('dl-theme')||'auto')==='auto') apply('auto'); });
+  window.__dlTheme = {
+    cycle: function(){
+      mode = mode === 'auto' ? 'light' : (mode === 'light' ? 'dark' : 'auto');
+      localStorage.setItem('dl-theme', mode);
+      apply(mode);
+    },
+    label: function(){
+      return mode==='auto' ? '◐ 跟随系统' : (mode==='dark' ? '🌙 深色' : '☀️ 浅色');
+    },
+    mode: function(){ return mode; }
+  };
+  window.__dlAutoDark = function(){ return mq.matches; };
+})();
+
+/* ───────── 文案（固定中文，不做多语言） ───────── */
+const T = {
+  title:'ZCode自动化部署记录',
+  sub:'iot-web / App 外壳 / App 内嵌 / 后端 Jenkins · 全项目部署台账 · 带 ▸ 的行点击可展开执行详情',
+  allEnv:'全部环境', allSkill:'全部技能', allResult:'全部结果',
+  rOk:'✅ 成功', rTr:'已触发', rCa:'⛔ 取消', rUn:'？待核',
+  ph:'搜索 包名 / 分支 / commit / 备份名 …',
+  hEnv:'环境', hSkill:'项目 · 技能', hBranch:'分支 @ commit', hPkg:'发布包 / 构建', hResult:'结果',
+  timeUp:'时间 ▴', timeDown:'时间 ▾',
+  countAll:'共 {n} 条', noData:'暂无部署记录', loading:'加载中…',
+  loadFail:'数据加载失败：{f} → 请强制刷新(Cmd+Shift+R)；仍失败请把地址栏完整 URL 发给 AI',
+  segNetFail:'{s}.js 网络加载失败', segBad:'{s} 内容非预期(可能被重定向到登录页)',
+  cTotal:'总记录', cOk:'部署成功', cJenkins:'Jenkins 触发', cLatest:'最近部署', cMonth:'本月',
+  expandHint:'点击展开/收起详情',
+  foot1:'维护方式：每次部署完成后由 AI 在 <code>data/DEPLOY_LOG_&lt;当前半年段&gt;.js</code> 数组头部插入一条对象，历史段只读',
+  foot2:'半年段规则：YYYYH1 = 1-6 月，YYYYH2 = 7-12 月；跨段时自动新建文件，页面按当前日期自动加载全部段',
+  foot3:'浏览器刷新即生效；经 filer-server 局域网文件服务访问（带认证）'
+};
+function t(k, vars){
+  let s = T[k] !== undefined ? T[k] : k;
+  if (vars) Object.keys(vars).forEach(function(v){ s = s.replace('{'+v+'}', vars[v]); });
+  return s;
+}
+function applyI18n(){
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach(function(el){ el.textContent = t(el.getAttribute('data-i18n')); });
+  q.placeholder = t('ph');
+  btnTheme.textContent = window.__dlTheme.label();
+  thTime.textContent = sortAsc ? t('timeUp') : t('timeDown');
+  foot.innerHTML = [t('foot1'), t('foot2'), t('foot3')].join('<br>');
+  if (typeof render === 'function' && window.__dlReady) render();
+}
+
+/* ───────── 分段数据加载（带诊断） ───────── */
+let D = [];
+const SEG_FIRST = '2026H2';
+const SEG_FAIL = [];
+window.DL_SEG = window.DL_SEG || {};
+(function(){
+  const now = new Date();
+  const cur = now.getFullYear() + 'H' + (now.getMonth() < 6 ? 1 : 2);
+  const segs = [];
+  for (let y = parseInt(SEG_FIRST), h = parseInt(SEG_FIRST.slice(5)); ; ) {
+    const s = y + 'H' + h;
+    if (s > cur) break;
+    segs.push(s);
+    if (h === 1) h = 2; else { y++; h = 1; }
+  }
+  count.textContent = t('loading');
+  let i = 0;
+  (function next(){
+    if (i >= segs.length) return boot();
+    const s = segs[i++];
+    const sc = document.createElement('script');
+    sc.src = 'data/DEPLOY_LOG_' + s + '.js?v=' + Date.now();
+    sc.onload = function(){ if (!DL_SEG[s]) SEG_FAIL.push(t('segBad',{s:s})); next(); };
+    sc.onerror = function(){ SEG_FAIL.push(t('segNetFail',{s:s})); next(); };
+    document.head.appendChild(sc);
+  })();
+})();
+function boot(){
+  Object.keys(DL_SEG).sort().forEach(function(k){ D = D.concat(DL_SEG[k]); });
+  window.__dlReady = true;
+  if (!D.length) {
+    count.textContent = SEG_FAIL.length ? t('loadFail',{f:SEG_FAIL.join('；')}) : t('noData');
+    return;
+  }
+  const envs=[...new Set(D.map(function(r){return r.env}))].sort(),
+        skills=[...new Set(D.map(function(r){return skillOf(r.skill)}))].sort();
+  envs.forEach(function(e){ fEnv.add(new Option(e,e)); });
+  skills.forEach(function(s){ fSkill.add(new Option(s,s)); });
+  [fEnv,fSkill,fResult,q].forEach(function(el){ el.addEventListener('input', render); });
+  thTime.onclick = function(){ sortAsc = !sortAsc; thTime.textContent = sortAsc ? t('timeUp') : t('timeDown'); render(); };
+  render();
+}
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function skillOf(s){ return s.indexOf('·')>=0 ? s.split('·')[1] : s; }
+function projOf(s){ return s.indexOf('·')>=0 ? s.split('·')[0] : ''; }
+let sortAsc = false;
+function render(){
+  const env = fEnv.value, sk = fSkill.value, rs = fResult.value, kw = q.value.trim().toLowerCase();
+  let list = D.filter(function(r){
+    return (!env || r.env===env) && (!sk || skillOf(r.skill)===sk) &&
+           (!rs || r.rc===rs) &&
+           (!kw || (r.pkg+r.branch+r.skill+r.env+(r.detail||'')).toLowerCase().indexOf(kw)>=0);
+  });
+  list.sort(function(a,b){ return sortAsc ? a.t.localeCompare(b.t) : b.t.localeCompare(a.t); });
+  let html = '';
+  list.forEach(function(r){
+    const label = r.result.replace(/^✅ /,'').replace(/^？ /,'').replace(/^⛔ /,'');
+    html += '<tr class="main"' + (r.detail ? ' data-has="1" title="'+t('expandHint')+'"' : '') +
+            ' data-t="' + r.t + '" data-sk="' + esc(r.skill) + '">' +
+      '<td class="main-cell time">' + r.t + '</td>' +
+      '<td class="main-cell"><span class="env" style="background:' + r.ec + ';color:' + r.et + '">' + r.env + '</span></td>' +
+      '<td class="main-cell skill"><span class="proj">' + (projOf(r.skill)||'—') + '</span><b>' + esc(skillOf(r.skill)) + '</b></td>' +
+      '<td class="main-cell branch">' + esc(r.branch) + '</td>' +
+      '<td class="main-cell pkg">' + esc(r.pkg) + '</td>' +
+      '<td class="main-cell"><span class="bdg ' + r.rc + '">' + esc(label) + '</span>' +
+        (r.detail ? '<span class="caret">▸</span>' : '') + '</td>' +
+    '</tr>';
+    if (r.detail) html += '<tr class="det" data-for="' + r.t + '|' + esc(r.skill) + '" style="display:none"><td colspan="6"><pre>' + esc(r.detail) + '</pre></td></tr>';
+  });
+  tb.innerHTML = html;
+  count.textContent = t('countAll',{n:list.length});
+  const ok = D.filter(function(r){return r.rc==='ok'}).length,
+        tg = D.filter(function(r){return r.rc==='trigger'}).length,
+        m12 = (function(){ const n=new Date(); return D.filter(function(r){return r.t.indexOf(n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0'))===0}).length; })();
+  const latest = D.map(function(r){return r.t}).sort().pop();
+  cards.innerHTML = [[t('cTotal'),D.length],[t('cOk'),ok],[t('cJenkins'),tg],
+    [t('cLatest'),latest],[t('cMonth'),m12]]
+    .map(function(x){ return '<div class="card"><div class="n">'+x[1]+'</div><div class="l">'+x[0]+'</div></div>'; }).join('');
+}
+tb.addEventListener('click', function(e){
+  const tr = e.target.closest('tr.main');
+  if (!tr || !tr.hasAttribute('data-has')) return;
+  const det = tr.nextElementSibling;
+  const show = det.style.display === 'none';
+  det.style.display = show ? '' : 'none';
+  tr.classList.toggle('open', show);
+});
+
+/* ───────── 切换按钮 ───────── */
+btnTheme.onclick = function(){ window.__dlTheme.cycle(); btnTheme.textContent = window.__dlTheme.label(); };
+applyI18n();
+</script>
+</body>
+</html>

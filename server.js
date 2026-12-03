@@ -129,6 +129,76 @@ const uploadDir = path.join(__dirname, 'uploads');
 
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir);
 
+// ============================================================
+// 请求访问日志（环境变量 ACCESS_LOG=false 关闭；默认开启）
+// 必须注册在所有路由之前，否则 Express 命中前置路由后不会经过本中间件
+// 终端与 logs/access-<ISO周>.log 双写；输出来源IP/用户/方法/路径/状态/耗时/UA
+// ============================================================
+const ACCESS_LOG = process.env.ACCESS_LOG !== 'false';
+
+// ISO-8601 周标识（周一起始），如 2026W48；跨周自动切换新日志文件
+function isoWeekTag(d) {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((date - yearStart) / 86400000 + 1) / 7);
+  return `${date.getUTCFullYear()}W${String(week).padStart(2, '0')}`;
+}
+
+const logDir = path.join(__dirname, 'logs');
+let logStream = null;
+let logWeek = '';
+let logBroken = false;
+
+function ensureLogStream(now) {
+  const week = isoWeekTag(now);
+  if (logStream && week === logWeek) return logStream;
+  if (logStream) logStream.end();
+  if (!fs.existsSync(logDir)) fs.mkdirSync(logDir);
+  logWeek = week;
+  logBroken = false;
+  logStream = fs.createWriteStream(path.join(logDir, `access-${week}.log`), { flags: 'a' });
+  logStream.on('error', (err) => {
+    if (!logBroken) {
+      logBroken = true;
+      console.warn('- 日志文件写入失败（终端输出不受影响）:', err.message);
+    }
+  });
+  return logStream;
+}
+
+function logTs(d) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+app.use((req, res, next) => {
+  if (!ACCESS_LOG) return next();
+  const start = Date.now();
+  res.on('finish', () => {
+    // 健康检查类静态资源不打日志，避免刷屏
+    if (req.method === 'GET' && /\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?)$/i.test(req.path)) return;
+    const dur = Date.now() - start;
+    const now = new Date();
+    // 登录态用户标识：解析 auth_token / fortrust_auth Cookie（本服务自签 HMAC Token）
+    let user = '-';
+    try {
+      const cookies = parseCookies(req);
+      const token = cookies.auth_token || cookies.fortrust_auth;
+      if (token && verifyToken(token)) user = 'auth';
+      else if (token && verifyFortrestToken(token)) user = 'fortrust';
+    } catch (e) {}
+    const ua = (req.headers['user-agent'] || '-').slice(0, 120);
+    const line = `[${logTs(now)}] ${req.ip || '-'} ${user} ${req.method} ${req.originalUrl} → ${res.statusCode} (${dur}ms) "${ua}"`;
+    console.log(line);
+    try {
+      ensureLogStream(now).write(line + '\n');
+    } catch (e) {}
+  });
+  next();
+});
+
 // 获取本机局域网 IP
 function getLocalIP() {
   const nets = os.networkInterfaces();
@@ -275,25 +345,88 @@ function fortrestLoginPage(error, next) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>🔐 请输入访问密钥</title>
+<script>
+(function(){
+  var mode = 'system';
+  try { mode = localStorage.getItem('filer-server-theme') || 'system'; } catch(e) {}
+  if (mode !== 'light' && mode !== 'dark') mode = 'system';
+  var dark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+})();
+</script>
 <style>
+:root{
+  color-scheme:light;
+  --bg-grad:linear-gradient(135deg,#e2e8f0 0%,#f8fafc 100%);
+  --box-bg:#ffffff;
+  --box-border:#e2e8f0;
+  --box-shadow:0 20px 45px -12px rgba(15,23,42,.15);
+  --text-main:#0f172a;
+  --text-muted:#64748b;
+  --input-bg:#f8fafc;
+  --input-focus-bg:#ffffff;
+  --input-border:#cbd5e1;
+  --primary:#2563eb;
+  --primary-text:#2563eb;
+  --primary-hover:#1d4ed8;
+  --primary-light:#eff6ff;
+  --primary-ring:rgba(37,99,235,.15);
+  --danger:#ef4444;
+  --switch-bg:rgba(255,255,255,.9);
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --bg-grad:linear-gradient(135deg,#0b1120 0%,#1e293b 100%);
+  --box-bg:#1e293b;
+  --box-border:#334155;
+  --box-shadow:0 25px 50px -12px rgba(0,0,0,.6);
+  --text-main:#f1f5f9;
+  --text-muted:#94a3b8;
+  --input-bg:#0f172a;
+  --input-focus-bg:#0f172a;
+  --input-border:#475569;
+  --primary:#2563eb;
+  --primary-text:#60a5fa;
+  --primary-hover:#1d4ed8;
+  --primary-light:rgba(59,130,246,.16);
+  --primary-ring:rgba(59,130,246,.28);
+  --danger:#f87171;
+  --switch-bg:rgba(30,41,59,.9);
+}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px 20px;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-  background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%)}
-.box{background:#fff;border-radius:18px;width:min(440px,100%);padding:36px 32px;text-align:center;
-  box-shadow:0 25px 50px -12px rgba(0,0,0,.45)}
-h2{font-size:20px;font-weight:800;margin:0 0 22px;color:#0f172a;letter-spacing:-.02em}
-input{width:100%;padding:13px 16px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;
-  outline:none;background:#f8fafc;transition:all .15s ease}
-input:focus{background:#fff;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
-.err{color:#ef4444;font-size:12px;font-weight:600;min-height:18px;margin:10px 0 4px}
-button{width:100%;padding:13px;border:none;border-radius:10px;background:#2563eb;color:#fff;
+  background:var(--bg-grad);color:var(--text-main)}
+.login-topbar{width:100%;display:flex;justify-content:flex-end;margin-bottom:12px;flex-shrink:0}
+.theme-switch{display:inline-flex;align-items:center;gap:2px;padding:2px;
+  background:var(--switch-bg);border:1px solid var(--box-border);border-radius:8px;backdrop-filter:blur(6px)}
+.theme-btn{background:transparent;border:none;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:500;
+  color:var(--text-muted);cursor:pointer;transition:all .15s ease;white-space:nowrap}
+.theme-btn:hover{color:var(--text-main)}
+.theme-btn.active{background:var(--primary-light);color:var(--primary-text);font-weight:600}
+form{margin:auto 0;width:100%;display:flex;justify-content:center}
+.box{background:var(--box-bg);border:1px solid var(--box-border);border-radius:18px;width:min(440px,100%);
+  padding:36px 32px;text-align:center;box-shadow:var(--box-shadow)}
+h2{font-size:20px;font-weight:800;margin:0 0 22px;color:var(--text-main);letter-spacing:-.02em}
+input{width:100%;padding:13px 16px;border:1px solid var(--input-border);border-radius:10px;font-size:15px;
+  outline:none;background:var(--input-bg);color:var(--text-main);transition:all .15s ease}
+input:focus{background:var(--input-focus-bg);border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-ring)}
+.err{color:var(--danger);font-size:12px;font-weight:600;min-height:18px;margin:10px 0 4px}
+button[type="submit"]{width:100%;padding:13px;border:none;border-radius:10px;background:var(--primary);color:#fff;
   font-size:14px;font-weight:700;cursor:pointer;transition:background .15s ease}
-button:hover{background:#1d4ed8}
+button[type="submit"]:hover{background:var(--primary-hover)}
 </style>
 </head>
 <body>
+<div class="login-topbar">
+  <div class="theme-switch" role="group" aria-label="主题切换">
+    <button type="button" class="theme-btn" data-theme-choice="system" title="跟随系统主题">自动</button>
+    <button type="button" class="theme-btn" data-theme-choice="light" title="切换为浅色主题">☀️ 浅色</button>
+    <button type="button" class="theme-btn" data-theme-choice="dark" title="切换为深色主题">🌙 深色</button>
+  </div>
+</div>
 <form method="POST" action="/fortrust/login">
   <div class="box">
     <h2>🔐 请输入访问密钥</h2>
@@ -303,6 +436,40 @@ button:hover{background:#1d4ed8}
     <input type="hidden" name="next" value="${escapeHtml(next)}">
   </div>
 </form>
+<script>
+(function(){
+  var THEME_KEY = 'filer-server-theme';
+  var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function getMode(){
+    try {
+      var v = localStorage.getItem(THEME_KEY);
+      if (v === 'light' || v === 'dark' || v === 'system') return v;
+    } catch(e) {}
+    return 'system';
+  }
+  var currentMode = getMode();
+  function apply(mode, persist){
+    var m = (mode === 'light' || mode === 'dark') ? mode : 'system';
+    currentMode = m;
+    var dark = m === 'dark' || (m === 'system' && mq && mq.matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    document.querySelectorAll('.theme-btn').forEach(function(b){
+      b.classList.toggle('active', b.getAttribute('data-theme-choice') === m);
+    });
+    if (persist) { try { localStorage.setItem(THEME_KEY, m); } catch(e) {} }
+  }
+  document.querySelectorAll('.theme-btn').forEach(function(b){
+    b.addEventListener('click', function(){ apply(b.getAttribute('data-theme-choice'), true); });
+  });
+  if (mq) {
+    var onChange = function(){ if (currentMode === 'system') apply('system', false); };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  }
+  window.addEventListener('storage', function(e){ if (e.key === THEME_KEY || e.key === null) apply(getMode(), false); });
+  apply(currentMode, false);
+})();
+</script>
 </body>
 </html>`;
   return res => res.status(error ? 401 : 200).type('html').send(html);
@@ -379,67 +546,174 @@ function viewerPage(targetUrl) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>预览 · Fortrust 静态资源中心</title>
+<script>
+(function(){
+  var mode = 'system';
+  try { mode = localStorage.getItem('filer-server-theme') || 'system'; } catch(e) {}
+  if (mode !== 'light' && mode !== 'dark') mode = 'system';
+  var dark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+})();
+</script>
 <style>
+:root{
+  color-scheme:light;
+  --bg:#f1f5f9;
+  --card-bg:#ffffff;
+  --surface-subtle:#f8fafc;
+  --surface-muted:#f1f5f9;
+  --text-main:#0f172a;
+  --text-doc:#1f2937;
+  --text-body:#334155;
+  --text-secondary:#475569;
+  --text-muted:#64748b;
+  --border:#e2e8f0;
+  --border-subtle:#eef2f7;
+  --border-strong:#cbd5e1;
+  --primary:#2563eb;
+  --primary-text:#2563eb;
+  --primary-light:#eff6ff;
+  --quote-border:#93c5fd;
+  --code-text:#dc2626;
+  --pre-bg:#0f172a;
+  --pre-text:#f8fafc;
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f172a;
+  --card-bg:#1e293b;
+  --surface-subtle:#182336;
+  --surface-muted:#283548;
+  --text-main:#f1f5f9;
+  --text-doc:#e2e8f0;
+  --text-body:#e2e8f0;
+  --text-secondary:#cbd5e1;
+  --text-muted:#94a3b8;
+  --border:#334155;
+  --border-subtle:#293548;
+  --border-strong:#475569;
+  --primary:#2563eb;
+  --primary-text:#60a5fa;
+  --primary-light:rgba(59,130,246,.16);
+  --quote-border:#3b82f6;
+  --code-text:#fda4af;
+  --pre-bg:#020617;
+  --pre-text:#f1f5f9;
+}
 *{box-sizing:border-box}
 body{margin:0;display:flex;flex-direction:column;min-height:100vh;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-  background:#f1f5f9;color:#1f2937}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:12px 20px;background:#fff;border-bottom:1px solid #e2e8f0}
-.title{font-size:15px;font-weight:700;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.actions{display:flex;gap:8px;flex-shrink:0}
+  background:var(--bg);color:var(--text-doc)}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  padding:12px 20px;background:var(--surface-subtle);border-bottom:1px solid var(--border)}
+.title{font-size:15px;font-weight:700;color:var(--text-main);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actions{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}
+.theme-switch{display:inline-flex;align-items:center;gap:2px;padding:2px;background:var(--card-bg);
+  border:1px solid var(--border);border-radius:7px}
+.theme-btn{background:transparent;border:none;border-radius:5px;padding:4px 8px;font-size:12px;font-weight:500;
+  color:var(--text-muted);cursor:pointer;transition:all .15s ease;white-space:nowrap}
+.theme-btn:hover{color:var(--text-main)}
+.theme-btn.active{background:var(--primary-light);color:var(--primary-text);font-weight:600}
 .btn{padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;
-  border:1px solid #e2e8f0;background:#fff;color:#475569}
-.btn:hover{border-color:#2563eb;color:#2563eb}
-main{flex:1;overflow:auto;padding:28px 32px;background:#fff}
+  border:1px solid var(--border);background:var(--card-bg);color:var(--text-secondary);transition:all .15s ease}
+.btn:hover{border-color:var(--primary);color:var(--primary-text)}
+main{flex:1;overflow:auto;padding:28px 32px;background:var(--card-bg)}
+main img{max-width:100%;border-radius:8px}
+[data-theme="dark"] main img{
+  background-color:#f8fafc;
+  background-image:linear-gradient(45deg,#e2e8f0 25%,transparent 25%),linear-gradient(-45deg,#e2e8f0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e2e8f0 75%),linear-gradient(-45deg,transparent 75%,#e2e8f0 75%);
+  background-size:16px 16px;
+  background-position:0 0,0 8px,8px -8px,-8px 0;
+}
 .status{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
-  height:60vh;color:#64748b;font-size:14px}
-.spinner{width:28px;height:28px;border:3px solid #e2e8f0;border-top-color:#2563eb;border-radius:50%;
+  height:60vh;color:var(--text-muted);font-size:14px}
+.spinner{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;
   animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.md h1,.md h2,.md h3,.md h4{color:#0f172a;line-height:1.3;margin:1.4em 0 .5em}
-.md h1{font-size:26px;border-bottom:2px solid #e2e8f0;padding-bottom:8px}
-.md h2{font-size:21px;border-bottom:1px solid #eef2f7;padding-bottom:6px}
+.md h1,.md h2,.md h3,.md h4{color:var(--text-main);line-height:1.3;margin:1.4em 0 .5em}
+.md h1{font-size:26px;border-bottom:2px solid var(--border);padding-bottom:8px}
+.md h2{font-size:21px;border-bottom:1px solid var(--border-subtle);padding-bottom:6px}
 .md h3{font-size:17px}
 .md p{margin:.7em 0;line-height:1.75}
-.md a{color:#2563eb}
-.md code{background:#f1f5f9;border:1px solid #e2e8f0;padding:1px 6px;border-radius:4px;
-  font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;color:#dc2626}
-.md pre{background:#0f172a;color:#f8fafc;padding:14px 16px;border-radius:8px;overflow:auto;margin:.8em 0}
+.md a{color:var(--primary-text)}
+.md code{background:var(--surface-muted);border:1px solid var(--border);padding:1px 6px;border-radius:4px;
+  font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;color:var(--code-text)}
+.md pre{background:var(--pre-bg);color:var(--pre-text);padding:14px 16px;border-radius:8px;overflow:auto;margin:.8em 0}
 .md pre code{background:none;border:none;color:inherit;padding:0}
-.md blockquote{margin:.8em 0;padding:8px 16px;border-left:4px solid #93c5fd;background:#eff6ff;
-  color:#334155;border-radius:0 6px 6px 0}
+.md blockquote{margin:.8em 0;padding:8px 16px;border-left:4px solid var(--quote-border);background:var(--primary-light);
+  color:var(--text-body);border-radius:0 6px 6px 0}
 .md ul,.md ol{padding-left:1.6em}
 .md table{border-collapse:collapse;margin:.9em 0}
-.md th,.md td{border:1px solid #cbd5e1;padding:6px 12px;font-size:13px}
-.md th{background:#f1f5f9}
+.md th,.md td{border:1px solid var(--border-strong);padding:6px 12px;font-size:13px}
+.md th{background:var(--surface-muted)}
 .md img{max-width:100%}
-.md hr{border:none;border-top:1px solid #e2e8f0;margin:1.5em 0}
-.word{line-height:1.8;font-size:15px}
-.word h1,.word h2,.word h3{color:#0f172a;margin:1.2em 0 .5em}
+.md hr{border:none;border-top:1px solid var(--border);margin:1.5em 0}
+.word{line-height:1.8;font-size:15px;color:var(--text-doc)}
+.word h1,.word h2,.word h3{color:var(--text-main);margin:1.2em 0 .5em}
+.word a{color:var(--primary-text)}
 .word table{border-collapse:collapse;margin:12px 0}
-.word td,.word th{border:1px solid #cbd5e1;padding:6px 12px;font-size:13px;min-width:64px}
+.word td,.word th{border:1px solid var(--border-strong);padding:6px 12px;font-size:13px;min-width:64px}
 .word img{max-width:100%}
 .sheet-tab{display:flex;gap:6px;padding:10px 0;overflow-x:auto}
-.sheet-tab button{padding:6px 14px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;
-  color:#475569;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
-.sheet-tab button.active{background:#2563eb;border-color:#2563eb;color:#fff}
+.sheet-tab button{padding:6px 14px;border:1px solid var(--border);border-radius:6px;background:var(--card-bg);
+  color:var(--text-secondary);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.sheet-tab button.active{background:var(--primary);border-color:var(--primary);color:#fff}
 .sheet{display:none}
 .sheet.active{display:block}
 .sheet table{border-collapse:collapse}
-.sheet td,.sheet th{border:1px solid #cbd5e1;padding:6px 12px;font-size:13px;white-space:nowrap}
+.sheet td,.sheet th{border:1px solid var(--border-strong);padding:6px 12px;font-size:13px;white-space:nowrap}
+.txt-pre{background:var(--pre-bg);color:var(--pre-text);padding:20px;border-radius:8px;border:1px solid var(--border);
+  overflow:auto;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all;margin:0}
 </style>
 </head>
 <body>
 <header>
   <div class="title" id="docTitle">加载中…</div>
   <div class="actions">
+    <div class="theme-switch" role="group" aria-label="主题切换">
+      <button type="button" class="theme-btn" data-theme-choice="system" title="跟随系统主题">自动</button>
+      <button type="button" class="theme-btn" data-theme-choice="light" title="切换为浅色主题">☀️ 浅色</button>
+      <button type="button" class="theme-btn" data-theme-choice="dark" title="切换为深色主题">🌙 深色</button>
+    </div>
     <a class="btn" id="dlBtn" download>下载 ⤓</a>
   </div>
 </header>
 <main><div class="status"><div class="spinner"></div><div>正在加载预览…</div></div></main>
 <script>
+(function(){
+  var THEME_KEY = 'filer-server-theme';
+  var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function getMode(){
+    try {
+      var v = localStorage.getItem(THEME_KEY);
+      if (v === 'light' || v === 'dark' || v === 'system') return v;
+    } catch(e) {}
+    return 'system';
+  }
+  var currentMode = getMode();
+  function apply(mode, persist){
+    var m = (mode === 'light' || mode === 'dark') ? mode : 'system';
+    currentMode = m;
+    var dark = m === 'dark' || (m === 'system' && mq && mq.matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    document.querySelectorAll('.theme-btn').forEach(function(b){
+      b.classList.toggle('active', b.getAttribute('data-theme-choice') === m);
+    });
+    if (persist) { try { localStorage.setItem(THEME_KEY, m); } catch(e) {} }
+  }
+  document.querySelectorAll('.theme-btn').forEach(function(b){
+    b.addEventListener('click', function(){ apply(b.getAttribute('data-theme-choice'), true); });
+  });
+  if (mq) {
+    var onChange = function(){ if (currentMode === 'system') apply('system', false); };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  }
+  window.addEventListener('storage', function(e){ if (e.key === THEME_KEY || e.key === null) apply(getMode(), false); });
+  apply(currentMode, false);
+})();
 const TARGET = ${safeTarget};
 const name = decodeURIComponent(TARGET.split('/').pop() || '');
 if (name) document.title = name + ' · 预览';
@@ -509,8 +783,7 @@ async function render() {
       }));
     } else {
       const txt = await resp.text();
-      main.innerHTML = '<pre style="background:#0f172a;color:#f8fafc;padding:20px;border-radius:8px;' +
-        'overflow:auto;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all">' + esc(txt) + '</pre>';
+      main.innerHTML = '<pre class="txt-pre">' + esc(txt) + '</pre>';
     }
   } catch (e) {
     main.innerHTML = '<div class="status"><div style="font-size:32px">😵</div>' +
@@ -561,6 +834,16 @@ function bigFileGate(req, res, next) {
 // 根路径默认重定向至文件服务
 app.get('/', (req, res) => {
   res.redirect('/file-server/');
+});
+
+// 部署记录页：根路径直接访问（public 目录挂载于 /file-server，需单独路由暴露到根路径）
+app.get('/DEPLOY_LOG.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'DEPLOY_LOG.html'));
+});
+// 部署记录数据段（半年分档 js）：根路径同样暴露，供外网映射访问（仅放行合法文件名，防目录穿越）
+app.get('/data/DEPLOY_LOG_:seg.js', (req, res) => {
+  if (!/^\d{4}H[12]$/.test(req.params.seg)) return res.status(404).end();
+  res.sendFile(path.join(__dirname, 'public', 'data', 'DEPLOY_LOG_' + req.params.seg + '.js'));
 });
 
 // 文件服务器前端静态资源挂载于 /file-server
@@ -746,6 +1029,7 @@ try {
   console.warn('- fortrust 索引生成失败:', e.message);
 }
 
+// 请求访问日志中间件已注册于文件顶部（app 创建之后、所有路由之前），见「请求访问日志」段
 app.listen(port, '0.0.0.0', () => {
   const ip = getLocalIP();
   console.info(`文件服务器已启动：`);
@@ -758,4 +1042,5 @@ app.listen(port, '0.0.0.0', () => {
     console.info(`- 访问认证:   未启用 (AUTH_ENABLED=false)`);
   }
   console.info(`- 资源中心:   http://${ip}:${port}/fortrust (独立密码门)`);
+  console.info(`- 访问日志:   ${ACCESS_LOG ? `已开启，落盘 ${path.relative(__dirname, logDir)}/access-${isoWeekTag(new Date())}.log（按周归档，ACCESS_LOG=false 可关闭）` : '已关闭'}`);
 });
